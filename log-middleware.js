@@ -1,4 +1,5 @@
 import StashKu, { BaseEngine } from '@appku/stashku';
+import FileLogger from './file-logger.js';
 import ConsoleLogger from './console-logger.js';
 
 const SUPPORTED_SEVERITIES = ['debug', 'info', 'warn', 'error'];
@@ -45,9 +46,14 @@ const LogMiddleware = {
     getLoggers() {
         if (!this.loggers) {
             this.loggers = {
-                console: new ConsoleLogger()
+                console: new ConsoleLogger(),
+                file: new FileLogger()
             };
         }
+        if (this.config?.console) {
+            this.loggers.console.config = this.config.console;
+        }
+        this.loggers.file.config = this.config?.file;
         return this.loggers;
     },
 
@@ -59,17 +65,10 @@ const LogMiddleware = {
      * @param {Array} args - The arguments containing information to log.
      */
     async callback(stashKu, engine, severity, args) {
-        //ensure configuration is set from StashKu, and each logger is configured.
-        if (stashKu.config['@appku/stashku-log']) {
-            this.config = stashKu.config['@appku/stashku-log'];
-            let loggers = this.getLoggers();
-            for (let key in loggers) {
-                loggers[key].config = Object.assign(loggers[key].config, this.config[key]);
-            }
-        }
+        this.config = stashKu.config['@appku/stashku-log'] || null;
         //make the appropriate call.
         if (SUPPORTED_SEVERITIES.indexOf(severity) >= 0) {
-            this[severity](...args);
+            return this[severity](...args);
         }
     },
 
@@ -78,10 +77,7 @@ const LogMiddleware = {
      * @param  {...any} args - The arguments with information to be logged.
      */
     async debug(...args) {
-        let loggers = this.getLoggers();
-        for (let key in loggers) {
-            loggers[key].debug(...args);
-        }
+        await Promise.all(Object.values(this.getLoggers()).map(logger => logger.debug(...args)));
     },
 
     /**
@@ -89,10 +85,7 @@ const LogMiddleware = {
      * @param  {...any} args - The arguments with information to be logged.
      */
     async info(...args) {
-        let loggers = this.getLoggers();
-        for (let key in loggers) {
-            loggers[key].info(...args);
-        }
+        await Promise.all(Object.values(this.getLoggers()).map(logger => logger.info(...args)));
     },
 
     /**
@@ -100,10 +93,7 @@ const LogMiddleware = {
      * @param  {...any} args - The arguments with information to be logged.
      */
     async warn(...args) {
-        let loggers = this.getLoggers();
-        for (let key in loggers) {
-            loggers[key].warn(...args);
-        }
+        await Promise.all(Object.values(this.getLoggers()).map(logger => logger.warn(...args)));
     },
 
     /**
@@ -111,10 +101,7 @@ const LogMiddleware = {
      * @param  {...any} args - The arguments with information to be logged.
      */
     async error(...args) {
-        let loggers = this.getLoggers();
-        for (let key in loggers) {
-            loggers[key].error(...args);
-        }
+        await Promise.all(Object.values(this.getLoggers()).map(logger => logger.error(...args)));
     }
 };
 

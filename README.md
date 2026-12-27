@@ -4,7 +4,7 @@
 [![Downloads](https://img.shields.io/npm/dt/@appku/stashku-log)](https://npmjs.org/package/@appku/stashku-log)
 
 # StashKu Log Middleware
-This StashKu middleware project provides logging to console and/or to a rolling file directory. It provides support for
+This StashKu middleware project provides logging to the console or a plain text file, or both. It provides support for
 the various severities of StashKu logging: `error`, `warn`, `info`, and `debug`.
 
 StashKu Log can also be used independently, without StashKu to simply log in a standardized way that enforces severity
@@ -12,7 +12,7 @@ level logging (no `console.log` generalities).
 
 This package supports 2 modes of logging, each can be enabled/disabled and configured independently of one another:
 - `"console"`: Outputs logs to `stdout` (usually to the terminal). This logger is enabled by default.
-- `"file"`: Writes logs to a log file on a file-system. *Currently under development.*
+- `"file"`: Appends to `stashku.log` in an existing directory. Disabled by default.
 
 ## Getting Started
 ```sh
@@ -34,7 +34,7 @@ let stash = new StashKu({
             local: true
         },
         file: {
-            enabled: false
+            enabled: false,
             path: './'
         }
     }
@@ -99,6 +99,21 @@ Formal documentation is [available here](https://github.com/appku/stashku-log).
 | ↳ console.colors | STASHKU_LOG_CONSOLE_COLORS | `Boolean` | `true` |
 | file |  | `Object` |  |
 | ↳ file.enabled | STASHKU_LOG_FILE_ENABLED | `Boolean` | `false` |
+| ↳ file.path | STASHKU_LOG_FILE_PATH | `String` | `.` |
+| ↳ file.severity | STASHKU_LOG_FILE_SEVERITY | `String` | `error` |
+| ↳ file.timestamp | STASHKU_LOG_FILE_TIMESTAMP | `Boolean` | `true` |
+| ↳ file.local | STASHKU_LOG_FILE_LOCAL | `Boolean` | `true` |
+
+Set `file.enabled` to `true` to append plain text messages. The directory must
+already exist. File environment variables override the matching settings.
+For boolean flags, use `true` or `1` to enable. Await each log call to catch
+write errors or ensure the message is saved before continuing.
+
+```js
+log.config = { file: { enabled: true, path: './logs', severity: 'info' } };
+await log.info('Ready');
+```
+
 
 You can utilize environmental variables or define the values through a configuration object passed to StashKu. 
 This project also loads `.env` files in it's package directory.
